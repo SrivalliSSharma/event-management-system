@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventify - Discover Amazing Events</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="main-content">
+        <section class="hero">
+            <h1>Discover & Register for Amazing Events</h1>
+            <p>Join millions of people attending unforgettable events, workshops, and meetups around the world. Secure your spot today.</p>
+        </section>
+
+        <section class="search-section" style="margin-bottom: 2rem; display: flex; justify-content: center;">
+            <input type="text" id="search-input" class="form-control" placeholder="Search events by name..." style="max-width: 500px;">
+        </section>
+
+        <section id="events-container" class="events-grid">
+            <!-- Events injected by JS -->
+        </section>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            ui.updateNav();
+            loadEvents();
+
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                loadEvents(e.target.value);
+            });
+        });
+
+        async function loadEvents(searchStr = '') {
+            ui.showLoader('events-container');
+            const container = document.getElementById('events-container');
+            
+            try {
+                const response = await api.getEvents(searchStr);
+                const events = response.data;
+                
+                if (events.length === 0) {
+                    container.innerHTML = '<p style="text-align:center; width:100%; color:var(--text-muted)">No events found.</p>';
+                    return;
+                }
+
+                container.innerHTML = events.map(event => `
+                    <div class="event-card">
+                        <div class="event-img-container">
+                            <span class="event-badge ${event.availableSeats > 0 ? 'available' : 'sold-out'}">
+                                ${event.availableSeats > 0 ? 'Available' : 'Sold Out'}
+                            </span>
+                            <img src="${ui.getImageUrl(event.image, event.name)}" alt="${event.name}" class="event-img">
+                            <div class="event-img-overlay"></div>
+                        </div>
+                        <div class="event-details">
+                            <h3 class="event-title">${event.name}</h3>
+                            <div class="event-meta">
+                                <span>📅 ${new Date(event.date).toLocaleDateString()}</span>
+                                <span>📍 ${event.location}</span>
+                                <span>🎟️ ${event.availableSeats} / ${event.totalSeats} seats</span>
+                            </div>
+                            <p class="event-desc">${event.description}</p>
+                            <a href="event-details.html?id=${event._id}" class="btn" style="text-align:center; margin-top: auto">View Details</a>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                ui.showAlert('Failed to load events');
+                container.innerHTML = '';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Form - Eventify</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="main-content">
+        <div class="auth-container glass-card" style="max-width: 600px; margin-top: 2rem;">
+            <h2 id="form-title" style="margin-bottom: 2rem; font-family:'Outfit';">Create New Event</h2>
+            <form id="event-form" enctype="multipart/form-data">
+                <input type="hidden" id="event-id">
+                
+                <div class="form-group">
+                    <label for="name">Event Name</label>
+                    <input type="text" id="name" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="date">Date & Time</label>
+                    <input type="datetime-local" id="date" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="location">Location</label>
+                    <input type="text" id="location" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="totalSeats">Total Seats</label>
+                    <input type="number" id="totalSeats" class="form-control" min="1" required>
+                </div>
+                
+                <div class="form-group" style="display: none;" id="avail-seats-group">
+                    <label for="availableSeats">Available Seats</label>
+                    <input type="number" id="availableSeats" class="form-control" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" class="form-control" rows="5" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="image">Event Image</label>
+                    <input type="file" id="image" class="form-control" accept="image/*">
+                </div>
+
+                <button type="submit" id="submit-btn" class="btn" style="width: 100%; margin-top:1rem;">Save Event</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            ui.updateNav();
+            
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (!user || user.role !== 'admin') {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const eventId = params.get('id');
+
+            if (eventId) {
+                document.getElementById('form-title').textContent = 'Edit Event';
+                document.getElementById('event-id').value = eventId;
+                document.getElementById('avail-seats-group').style.display = 'block';
+                await populateForm(eventId);
+            }
+            
+            document.getElementById('event-form').addEventListener('submit', handleFormSubmit);
+        });
+
+        async function populateForm(id) {
+            try {
+                const response = await api.getEventById(id);
+                const event = response.data;
+                
+                document.getElementById('name').value = event.name;
+                // Format date for datetime-local input
+                const dateObj = new Date(event.date);
+                dateObj.setMinutes(dateObj.getMinutes() - dateObj.getTimezoneOffset());
+                document.getElementById('date').value = dateObj.toISOString().slice(0, 16);
+                
+                document.getElementById('location').value = event.location;
+                document.getElementById('totalSeats').value = event.totalSeats;
+                document.getElementById('availableSeats').value = event.availableSeats;
+                document.getElementById('availableSeats').required = true;
+                document.getElementById('description').value = event.description;
+            } catch (err) {
+                ui.showAlert('Failed to load event data');
+            }
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            
+            const id = document.getElementById('event-id').value;
+            const isEdit = !!id;
+
+            const formData = new FormData();
+            formData.append('name', document.getElementById('name').value);
+            formData.append('date', document.getElementById('date').value);
+            formData.append('location', document.getElementById('location').value);
+            formData.append('totalSeats', document.getElementById('totalSeats').value);
+            formData.append('description', document.getElementById('description').value);
+            
+            if (isEdit) {
+                formData.append('availableSeats', document.getElementById('availableSeats').value);
+            } else {
+                formData.append('availableSeats', document.getElementById('totalSeats').value);
+            }
+
+            const imageFile = document.getElementById('image').files[0];
+            if (imageFile) {
+                formData.append('image', imageFile);
+            }
+
+            try {
+                if (isEdit) {
+                    await api.updateEvent(id, formData);
+                    ui.showAlert('Event updated successfully', 'success');
+                } else {
+                    await api.createEvent(formData);
+                    ui.showAlert('Event created successfully', 'success');
+                }
+                
+                setTimeout(() => window.location.href = 'admin-dashboard.html', 1500);
+            } catch (err) {
+                ui.showAlert(err.message);
+                btn.disabled = false;
+                btn.textContent = 'Save Event';
+            }
+        }
+    </script>
+</body>
+</html>

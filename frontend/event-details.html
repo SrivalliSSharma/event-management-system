@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Details - Eventify</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="main-content">
+        <div id="event-details-container" class="glass-card" style="max-width: 800px; margin: 0 auto; display: none;">
+            <img id="ev-image" src="" alt="Event Image" style="width: 100%; height: 350px; object-fit: cover; border-radius: 8px; margin-bottom: 2rem;">
+            <h1 id="ev-name" style="font-family: 'Outfit'; margin-bottom: 1rem;"></h1>
+            
+            <div style="display: flex; gap: 2rem; margin-bottom: 2rem; color: var(--text-muted); font-size: 1.1rem;">
+                <span id="ev-date">📅 </span>
+                <span id="ev-location">📍 </span>
+                <span id="ev-seats">🎟️ </span>
+            </div>
+
+            <h3 style="margin-bottom: 1rem;">About This Event</h3>
+            <p id="ev-desc" style="line-height: 1.6; color: #cbd5e1; margin-bottom: 2rem;"></p>
+
+            <button id="register-btn" class="btn" style="font-size: 1.1rem; padding: 0.8rem 2rem;">Register Now</button>
+        </div>
+        <div id="loader-container"></div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            ui.updateNav();
+            
+            const params = new URLSearchParams(window.location.search);
+            const eventId = params.get('id');
+
+            if (!eventId) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Track view if user is logged in
+            if (localStorage.getItem('token')) {
+                api.trackEventView(eventId).catch(e => console.log('Error tracking view', e));
+            }
+
+            ui.showLoader('loader-container');
+            
+            try {
+                const response = await api.getEventById(eventId);
+                const event = response.data;
+                
+                document.getElementById('loader-container').style.display = 'none';
+                document.getElementById('event-details-container').style.display = 'block';
+
+                document.getElementById('ev-image').src = ui.getImageUrl(event.image, event.name);
+                document.getElementById('ev-name').textContent = event.name;
+                document.getElementById('ev-date').textContent = `📅 ${new Date(event.date).toLocaleString()}`;
+                document.getElementById('ev-location').textContent = `📍 ${event.location}`;
+                document.getElementById('ev-seats').textContent = `🎟️ ${event.availableSeats} spots left out of ${event.totalSeats}`;
+                document.getElementById('ev-desc').textContent = event.description;
+
+                const btn = document.getElementById('register-btn');
+                if (event.availableSeats <= 0) {
+                    btn.textContent = 'Sold Out';
+                    btn.style.background = '#475569';
+                    btn.disabled = true;
+                } else {
+                    btn.addEventListener('click', async () => {
+                        const user = localStorage.getItem('user');
+                        if (!user) {
+                            window.location.href = `login.html`;
+                            return;
+                        }
+
+                        try {
+                            btn.textContent = 'Registering...';
+                            btn.disabled = true;
+                            await api.registerForEvent(event._id);
+                            ui.showAlert('Successfully registered!', 'success');
+                            btn.textContent = 'Registered';
+                            
+                            // Update seats locally
+                            document.getElementById('ev-seats').textContent = `🎟️ ${event.availableSeats - 1} spots left out of ${event.totalSeats}`;
+                        } catch (err) {
+                            ui.showAlert(err.message);
+                            btn.textContent = 'Register Now';
+                            btn.disabled = false;
+                        }
+                    });
+                }
+            } catch (err) {
+                ui.showAlert('Failed to load event details');
+            }
+        });
+    </script>
+</body>
+</html>

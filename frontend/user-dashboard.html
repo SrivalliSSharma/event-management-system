@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - Eventify</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="main-content">
+        <div class="dashboard-header">
+            <h2>My Registrations</h2>
+        </div>
+
+        <div id="dashboard-content" class="glass-card table-responsive" style="margin-bottom: 3rem;">
+            <!-- Table injected via JS -->
+        </div>
+
+        <div class="dashboard-header">
+            <h2>Recommended for You</h2>
+            <p style="color: var(--text-muted); margin-top: 0.5rem; font-size: 0.9rem;">Based on your activity and interests</p>
+        </div>
+        <div id="recommendations-container" class="events-grid" style="margin-bottom: 2rem;">
+            <!-- Recommended events injected via JS -->
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            ui.updateNav();
+            
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            loadRegistrations();
+            loadRecommendations();
+        });
+
+        async function loadRegistrations() {
+            ui.showLoader('dashboard-content');
+            const container = document.getElementById('dashboard-content');
+            
+            try {
+                const response = await api.getMyRegistrations();
+                const regs = response.data;
+                
+                if (regs.length === 0) {
+                    container.innerHTML = '<p>You have not registered for any events yet.</p>';
+                    return;
+                }
+
+                let html = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Event Name</th>
+                                <th>Date</th>
+                                <th>Location</th>
+                                <th>Registration Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                regs.forEach(reg => {
+                    html += `
+                        <tr>
+                            <td><strong>${reg.event?.name || 'Deleted Event'}</strong></td>
+                            <td>${reg.event ? new Date(reg.event.date).toLocaleDateString() : 'N/A'}</td>
+                            <td>${reg.event?.location || 'N/A'}</td>
+                            <td>${new Date(reg.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                    `;
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (err) {
+                ui.showAlert('Failed to load registrations');
+                container.innerHTML = '<p>Error loading registrations.</p>';
+            }
+        }
+
+        async function loadRecommendations() {
+            ui.showLoader('recommendations-container');
+            const container = document.getElementById('recommendations-container');
+            
+            try {
+                const response = await api.getRecommendations();
+                const events = response.data;
+                
+                if (events.length === 0) {
+                    container.innerHTML = '<p style="text-align:center; width:100%; color:var(--text-muted)">No recommendations available yet. Start exploring events to get personalized suggestions!</p>';
+                    return;
+                }
+
+                container.innerHTML = events.map(event => `
+                    <div class="event-card" style="opacity: 0.95; transform: scale(0.98);">
+                        <div class="event-img-container">
+                            <span class="event-badge ${event.availableSeats > 0 ? 'available' : 'sold-out'}">
+                                ${event.availableSeats > 0 ? 'Available' : 'Sold Out'}
+                            </span>
+                            <img src="${ui.getImageUrl(event.image, event.name)}" alt="${event.name}" class="event-img">
+                            <div class="event-img-overlay"></div>
+                        </div>
+                        <div class="event-details">
+                            <h3 class="event-title">${event.name}</h3>
+                            <div class="event-meta">
+                                <span>📅 ${new Date(event.date).toLocaleDateString()}</span>
+                                <span>📍 ${event.location}</span>
+                            </div>
+                            <p class="event-desc" style="font-size: 0.9rem;">${event.description}</p>
+                            <a href="event-details.html?id=${event._id}" class="btn" style="text-align:center; margin-top: auto">View Details</a>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = '<p style="text-align:center; width:100%; color:var(--text-muted)">Failed to load recommendations.</p>';
+            }
+        }
+    </script>
+</body>
+</html>

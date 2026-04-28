@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Eventify</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="main-content">
+        <div class="auth-container glass-card">
+            <h2 style="margin-bottom: 2rem; font-family:'Outfit'; text-align:center;">Welcome Back</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%; margin-top:1rem;">Login</button>
+            </form>
+            <p style="text-align:center; margin-top: 1.5rem; color: var(--text-muted);">
+                Don't have an account? <a href="register.html" style="color:var(--primary)">Register</a>
+            </p>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            ui.updateNav();
+
+            document.getElementById('login-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+
+                try {
+                    const res = await api.login({ email, password });
+                    localStorage.setItem('token', res.token);
+                    localStorage.setItem('user', JSON.stringify(res.user));
+                    
+                    window.location.href = res.user.role === 'admin' ? 'admin-dashboard.html' : 'user-dashboard.html';
+                } catch (err) {
+                    ui.showAlert(err.message || 'Login failed');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

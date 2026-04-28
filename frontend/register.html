@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Eventify</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="main-content">
+        <div class="auth-container glass-card">
+            <h2 style="margin-bottom: 2rem; font-family:'Outfit'; text-align:center;">Create Account</h2>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" minlength="6" required>
+                </div>
+                <div class="form-group">
+                    <label for="role">Role (For Demo Purposes)</label>
+                    <select id="role" class="form-control">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn" style="width: 100%; margin-top:1rem;">Register</button>
+            </form>
+            <p style="text-align:center; margin-top: 1.5rem; color: var(--text-muted);">
+                Already have an account? <a href="login.html" style="color:var(--primary)">Login</a>
+            </p>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            ui.updateNav();
+
+            document.getElementById('register-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('name').value;
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const role = document.getElementById('role').value;
+
+                try {
+                    const res = await api.register({ name, email, password, role });
+                    localStorage.setItem('token', res.token);
+                    localStorage.setItem('user', JSON.stringify(res.user));
+                    
+                    window.location.href = res.user.role === 'admin' ? 'admin-dashboard.html' : 'user-dashboard.html';
+                } catch (err) {
+                    ui.showAlert(err.message || 'Registration failed');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
